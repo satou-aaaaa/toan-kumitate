@@ -552,8 +552,13 @@
     return out.map((id, i) => `${id}|${date}:d${i}`);
   }
   // 上級の3問（むずかしいだけ・今日の5問のむずかしいとは別の論点・3科目から1つずつ）
+  // 2026-12-24 から：科目ごとにむずかしい論点を1つずつ順に回して選ぶ（hardPick。shared-workflows の template/parts/data/hardPick.js の写し）。
+  // 前は毎日でたらめに選んでいたので、上級の28%が前の日と同じ論点だった（2026-12-22 に測った）。過去の日（V2 より前）は前のまま
+  const V2 = "2026-12-24";
+  function hardPick(date, pool, extra, n) { const ord = (a) => a.slice().sort((x, y) => seedOf("hard-order:" + x) - seedOf("hard-order:" + y)), p = ord(pool), e = ord(extra || []); while (p.length < 2 * n && e.length) p.push(e.shift()); const s = (Math.floor(Date.parse(date) / 864e5) * n) % p.length; return Array.from({ length: Math.min(n, p.length) }, (_, i) => p[(s + i) % p.length]); }
   function hardTags(date) {
     const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date));
+    if (date >= V2) return ["ken", "min", "kei"].map((s) => { const pool = kindsOf(2, s), id = hardPick(date, pool, [], 1)[0]; return id !== dh ? id : hardPick(date, pool.filter((x) => x !== dh), [], 1)[0]; }).map((id, i) => `${id}|${date}:h${i}`);
     return ["ken", "min", "kei"].map((s) => pick(R, kindsOf(2, s).filter((x) => x !== dh))).map((id, i) => `${id}|${date}:h${i}`);
   }
 

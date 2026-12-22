@@ -76,6 +76,15 @@ const PIN = "m_93:1:4"; // 第1回の1問目（変わったら過去の日の問
   }
   check("今日の5問（やさしい2・ふつう2・むずかしい1、3科目がそろい論点は重ねない）と上級（3科目のむずかしい各1・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
   check(`3か月のうちに${G.KINDS.length}論点が全部出る・前の日と同じ組の日が少ない`, cover.size === G.KINDS.length && sameAsPrev < 10, `${cover.size}論点・前の日と同じ ${sameAsPrev}日`);
+  {
+    // 2026-12-22 おもしろさ：上級の論点が前の日と同じになりすぎた（でたらめに選ぶと28%）。2026-12-24 から科目ごとに順に回して選ぶ。過去の日は前のまま
+    const day = (i, from) => new Date(Date.parse(from) + i * 864e5).toISOString().slice(0, 10);
+    let same = 0, tot = 0, prev = null;
+    for (let i = 0; i < 365 * 3; i++) { const hk = G.hardTags(day(i, "2026-12-24")).map((t) => t.split("|")[0]); if (prev) { tot += hk.length; same += hk.filter((k) => prev.includes(k)).length; } prev = hk; }
+    const pinned = { "2026-11-13": ["k_gaikoku", "m_117", "p_shodaku"], "2026-12-03": ["k_yakuji", "m_117", "p_shodaku"], "2026-12-23": null };
+    const past = Object.entries(pinned).filter(([, v]) => v).every(([d, v]) => JSON.stringify(G.hardTags(d).map((t) => t.split("|")[0])) === JSON.stringify(v));
+    check("上級の論点が前の日と同じになる割合が15%以下（2026-12-24から3年分。前は28%）・過去の日（〜2026-12-23）の上級は前のまま", same / tot <= 0.15 && past, `${(100 * same / tot).toFixed(1)}%・過去 ${past}`);
+  }
   const P0 = G.make(G.dailyTags("2026-11-13")[0]);
   check("第1回（2026-11-13）の1問目が作ったときのまま（並べ替え・削除で過去の日の問題を変えない）", `${P0.kind}:${P0.v}` === PIN, `${P0.kind}:${P0.v}`);
 }
